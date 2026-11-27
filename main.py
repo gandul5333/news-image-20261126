@@ -26,8 +26,18 @@ def main():
     if magic != b"\x89PNG\r\n\x1a\n":
         print("error: output is not a PNG", file=sys.stderr)
         return 1
-    digest = hashlib.sha256(open(dst, "rb").read()).hexdigest()
+    with open(dst, "rb") as fh:
+        header = fh.read(33)
+    width = int.from_bytes(header[16:20], "big")
+    height = int.from_bytes(header[20:24], "big")
+    if (width, height) != (1024, 1024):
+        print(f"error: expected 1024x1024, got {width}x{height}", file=sys.stderr)
+        return 1
     size = os.path.getsize(dst)
+    if size < 100_000:
+        print(f"error: output suspiciously small ({size} bytes)", file=sys.stderr)
+        return 1
+    digest = hashlib.sha256(open(dst, "rb").read()).hexdigest()
     print(f"wrote {dst} ({size} bytes, sha256 {digest})")
     return 0
 
